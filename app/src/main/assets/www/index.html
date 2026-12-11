@@ -362,8 +362,14 @@
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">মোবাইল নম্বর *</label>
-          <input id="bd-phone" type="tel" required placeholder="যেমন: 017XXXXXXXX"
-            class="w-full bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
+          <div class="flex items-center gap-2">
+            <input id="bd-phone" type="tel" required placeholder="যেমন: 017XXXXXXXX"
+              class="flex-1 bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
+            <button type="button" data-pick-contact="bd-phone" class="pick-contact-btn px-3 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 text-xs font-bold flex items-center gap-1 shrink-0 transition" title="ফোনবুক থেকে নম্বর নিন">
+              <i data-lucide="contact" class="w-4 h-4"></i>
+              <span>ফোনবুক</span>
+            </button>
+          </div>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
           রক্তদাতা হিসেবে সেভ করুন
@@ -437,8 +443,14 @@
               </button>
             </div>
             <div id="sub-phones-list" class="space-y-2">
-              <input type="text" placeholder="017XXXXXXXX"
-                class="sub-phone-input w-full bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+              <div class="flex items-center gap-2">
+                <input id="sub-phone-0" type="text" placeholder="017XXXXXXXX"
+                  class="sub-phone-input flex-1 bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+                <button type="button" data-pick-contact="sub-phone-0" class="pick-contact-btn px-3 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 text-xs font-bold flex items-center gap-1 shrink-0 transition" title="ফোনবুক থেকে নম্বর নিন">
+                  <i data-lucide="contact" class="w-4 h-4"></i>
+                  <span>ফোনবুক</span>
+                </button>
+              </div>
             </div>
           </div>
           <div>
@@ -1059,11 +1071,15 @@
       function addSubPhoneRow(val = '') {
         const list = document.getElementById('sub-phones-list');
         if (!list) return;
+        const uid = 'sub-phone-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
         const row = document.createElement('div');
         row.className = 'flex items-center gap-2';
         row.innerHTML = `
-          <input type="text" value="${escapeHtml(val)}" placeholder="017XXXXXXXX"
+          <input id="${uid}" type="text" value="${escapeHtml(val)}" placeholder="017XXXXXXXX"
             class="sub-phone-input flex-1 bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          <button type="button" data-pick-contact="${uid}" class="pick-contact-btn px-2.5 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 text-xs font-bold flex items-center gap-1 shrink-0 transition" title="ফোনবুক থেকে নম্বর নিন">
+            <i data-lucide="contact" class="w-4 h-4"></i>
+          </button>
           <button type="button" class="remove-sub-phone-btn p-2.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -1084,8 +1100,14 @@
         if (selectedCategory && selectedCategory !== 'all' && selectedCategory !== 'blood') document.getElementById('sub-cat').value = selectedCategory;
         const list = document.getElementById('sub-phones-list');
         list.innerHTML = `
-          <input type="text" placeholder="017XXXXXXXX"
-            class="sub-phone-input w-full bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          <div class="flex items-center gap-2">
+            <input id="sub-phone-0" type="text" placeholder="017XXXXXXXX"
+              class="sub-phone-input flex-1 bg-[#0e1018] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+            <button type="button" data-pick-contact="sub-phone-0" class="pick-contact-btn px-3 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 text-xs font-bold flex items-center gap-1 shrink-0 transition" title="ফোনবুক থেকে নম্বর নিন">
+              <i data-lucide="contact" class="w-4 h-4"></i>
+              <span>ফোনবুক</span>
+            </button>
+          </div>
         `;
         document.getElementById('sub-photo-preview').classList.add('hidden');
         document.getElementById('sub-photo-label').textContent = 'দোকান বা স্থানের ছবি বেছে নিন';
@@ -2725,6 +2747,103 @@
         }
       }
 
+      async function fetchFirebaseRestFallback() {
+        try {
+          const base = FIREBASE_CONFIG.databaseURL;
+          const res = await fetch(base + '/.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || typeof data !== 'object') return;
+          let changed = false;
+          if (data.app_config) {
+            if (data.app_config.featuredCustomized && !state.featuredCustomized) {
+              state.featuredCustomized = true;
+              changed = true;
+            }
+            if (data.app_config.subAdminPin && String(data.app_config.subAdminPin) !== String(state.subAdminPin)) {
+              state.subAdminPin = String(data.app_config.subAdminPin);
+              changed = true;
+            }
+            applyAppConfig(data.app_config);
+          }
+          if (data.featured_places && typeof data.featured_places === 'object') {
+            state.featuredPlaces = Object.keys(data.featured_places)
+              .map(k => ({ id: k, ...data.featured_places[k] }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            changed = true;
+          } else if (data.app_config && data.app_config.featuredCustomized) {
+            state.featuredPlaces = [];
+            changed = true;
+          }
+          if (data.blood_donors && typeof data.blood_donors === 'object') {
+            state.bloodDonors = Object.keys(data.blood_donors)
+              .map(k => ({ id: k, ...data.blood_donors[k] }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            changed = true;
+          }
+          if (data.ads && typeof data.ads === 'object') {
+            state.ads = Object.keys(data.ads).map(k => ({ id: k, ...data.ads[k] }));
+            changed = true;
+          }
+          if (data.listings && typeof data.listings === 'object') {
+            state.listings = Object.keys(data.listings).map(k => ({ id: k, ...data.listings[k] }));
+            changed = true;
+          }
+          if (data.pending_requests && typeof data.pending_requests === 'object') {
+            state.pendingRequests = Object.keys(data.pending_requests).map(k => ({ id: k, ...data.pending_requests[k] }));
+            changed = true;
+          }
+          if (changed) {
+            saveState();
+            render();
+          }
+        } catch (e) {}
+      }
+
+      window.__onAndroidContactPicked = function(targetId, phone, name) {
+        const el = document.getElementById(targetId);
+        if (el && phone) {
+          let clean = String(phone).replace(/[^0-9+]/g, '');
+          if (clean.startsWith('+880')) clean = '0' + clean.slice(4);
+          else if (clean.startsWith('880') && clean.length >= 13) clean = '0' + clean.slice(3);
+          el.value = clean;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (targetId === 'bd-phone' && name) {
+          const bdName = document.getElementById('bd-name');
+          if (bdName && !bdName.value.trim()) bdName.value = String(name).trim();
+        }
+        if (phone) showToast('ফোনবুক থেকে নম্বর নেওয়া হয়েছে');
+      };
+
+      window.pickPhoneFromContacts = async function(targetId) {
+        if (window.AndroidContacts && typeof window.AndroidContacts.pickContact === 'function') {
+          window.AndroidContacts.pickContact(targetId);
+          return;
+        }
+        if ('contacts' in navigator && 'ContactsManager' in window) {
+          try {
+            const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+            if (contacts && contacts.length) {
+              const c = contacts[0];
+              const tel = (c.tel && c.tel[0]) || '';
+              const cname = (c.name && c.name[0]) || '';
+              if (tel) window.__onAndroidContactPicked(targetId, tel, cname);
+              else showToast('এই কন্টাক্টে কোনো নম্বর পাওয়া যায়নি');
+            }
+            return;
+          } catch (e) {}
+        }
+        showToast('ফোনবুক থেকে নম্বর নিতে মোবাইল অ্যাপ ব্যবহার করুন বা নম্বর টাইপ করুন');
+      };
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pick-contact-btn');
+        if (btn && btn.dataset.pickContact) {
+          window.pickPhoneFromContacts(btn.dataset.pickContact);
+        }
+      });
+
       function startFirebaseSync() {
         if (!db) return;
         try {
@@ -2882,6 +3001,8 @@
 
       render();
       startFirebaseSync();
+      fetchFirebaseRestFallback();
+      setInterval(fetchFirebaseRestFallback, 20000);
       if (state.currentUser && !isAdminPreview) startPresenceTracking();
     })();
   </script>
